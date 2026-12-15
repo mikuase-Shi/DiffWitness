@@ -21,10 +21,18 @@ class ComparisonTest {
     @TempDir static Path root;
     static Map<Path, Program> old, next;
     static List<String[]> data;
+    static final Map<String, Path> directories = new HashMap<>();
 
     @BeforeAll static void compile() throws Exception {
-        data = Files.readAllLines(CASES.resolve("cases.tsv")).stream()
-                .filter(line -> !line.startsWith("#")).map(s -> s.split("\\t")).toList();
+        data = new ArrayList<>();
+        for (Path dir : List.of(CASES, CASES.resolve("history"))) {
+            for (String line : Files.readAllLines(dir.resolve("cases.tsv"))) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] row = line.split("\t");
+                assertNull(directories.put(row[0], dir));
+                data.add(row);
+            }
+        }
         old = programs("before");
         next = programs("after");
     }
@@ -35,7 +43,7 @@ class ComparisonTest {
     }
 
     private static Path path(String version, String id) {
-        return CASES.resolve(version).resolve(id + ".java");
+        return directories.get(id).resolve(version).resolve(id + ".java");
     }
 
     static Comparison.Result run(String id, Limits limits) {
