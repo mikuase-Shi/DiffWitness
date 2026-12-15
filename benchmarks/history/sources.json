@@ -1,0 +1,38 @@
+{
+  "AbsTie": {
+    "path": "src/main/java/com/thealgorithms/maths/AbsoluteMax.java",
+    "class": "AbsoluteMax",
+    "before": {
+      "commit": "5454e2ff626547eaac3edad1d1459f6bf5ca7e7f",
+      "sha256": "78fb1d4412a11ae352cb9b31ffa5922cf6ec4a96409d75a5bc207b3e2177a4dd"
+    },
+    "after": {
+      "commit": "30d0c064a7723f2c1e0dc485eefd31d747e1497a",
+      "sha256": "83d4c9ffa64456de10534053454b31b9a1d747314ef82945f9bc42e26fc54895"
+    }
+  },
+  "SortSlice": {
+    "path": "src/main/java/com/thealgorithms/sorts/TimSort.java",
+    "class": "TimSort",
+    "before": {
+      "commit": "f9b788f7f46c0432e95f7116987d14937953729c",
+      "sha256": "ab64387ba4519ccaf67a04eca8d16a49e492e745fd977c8e7851842086a03720"
+    },
+    "after": {
+      "commit": "550adb22870647524516e404ceae974d98e1c764",
+      "sha256": "f319677994a2e57acf1f98cdfe89a13ff6638ec6b38063aa49e0a8fa30e8f4da"
+    }
+  },
+  "FibZero": {
+    "path": "Dynamic%20Programming/Fibonacci.java",
+    "class": "Fibonacci",
+    "before": {
+      "commit": "2b3e82fd4c76a5b9475521154f65baa86e24250c",
+      "sha256": "37e1b040485d17d6e0dabf2cc6278e4cbde6c809b08677ad3cf91c9ac60eed08"
+    },
+    "after": {
+      "commit": "dda712c0c7a77f80390dfd8caab14fb1a2480225",
+      "sha256": "521bc1778a168589e1197acf6e2c1195623e033c8570462ac1bf51b6944420f8"
+    }
+  }
+}

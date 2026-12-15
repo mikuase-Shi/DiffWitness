@@ -1,0 +1,4 @@
+# name	group	expected
+AbsTie	history	RETURN
+SortSlice	history	MUTATION
+FibZero	history	RETURN
