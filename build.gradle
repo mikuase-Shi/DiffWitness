@@ -62,3 +62,13 @@ tasks.register('dockerStage', Sync) {
         rename { name -> name.contains('libz3java') ? 'libz3java.so' : 'libz3.so' }
     }
 }
+
+// Optional reproducibility suite, independent of any checked-in result files.
+tasks.register('study', JavaExec) {
+    dependsOn 'testClasses', 'natives'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'diff.Study'
+    systemProperty 'java.library.path', layout.buildDirectory.dir('native').get().asFile
+    systemProperty 'log4j2.configurationFile', file('src/main/resources/log4j2.xml').absolutePath
+    maxHeapSize = '1g'
+}
