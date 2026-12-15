@@ -24,9 +24,14 @@ final class Query {
         return check(predicate) == Status.SATISFIABLE;
     }
 
-    Status check(BoolExpr predicate) {
+    // Optional explanation queries cannot invalidate an already verified minimum.
+    Status probe(BoolExpr predicate) {
         checks++;
-        Status status = solver.check(predicate);
+        return solver.check(predicate);
+    }
+
+    Status check(BoolExpr predicate) {
+        Status status = probe(predicate);
         if (status == Status.UNKNOWN) warnings.add("Z3: " + solver.getReasonUnknown());
         return status;
     }

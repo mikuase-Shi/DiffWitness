@@ -14,7 +14,7 @@ final class Comparison {
     record Witness(String kind, Object[] arguments, int[] owners, Trace before, Trace after,
                    int cells, int magnitude) {}
     record Partition(int[] owners, String status, int pairs, int queries,
-                     Map<String, Witness> evidence, Set<String> warnings) {
+                     Map<String, Witness> evidence, Map<String, Trigger> triggers, Set<String> warnings) {
         boolean shared() {
             for (int i = 0; i < owners.length; i++)
                 if (owners[i] >= 0 && owners[i] != i) return true;
@@ -60,6 +60,7 @@ final class Comparison {
                 var localWarnings = new LinkedHashSet<String>();
                 Query q = new Query(in, limits, localWarnings);
                 var evidence = new LinkedHashMap<String, Witness>();
+                var triggers = new LinkedHashMap<String, Trigger>();
                 var left = new Explorer(in, q, limits, before).explore();
                 var right = new Explorer(in, q, limits, after).explore();
                 oldPaths += left.size();
@@ -83,12 +84,14 @@ final class Comparison {
                     Witness candidate = replay(before, after, in, choices, model, limits, entry.getKey());
                     if (replays++ == 0) firstVerified = System.nanoTime() - start;
                     evidence.put(entry.getKey(), candidate);
+                    if (in.heap.isEmpty() && in.args.length <= 3)
+                        triggers.put(entry.getKey(), Trigger.infer(in, q, any, candidate.arguments(), limits.bound()));
                     if (best == null || candidate.cells() < best.cells()
                             || candidate.cells() == best.cells() && candidate.magnitude() < best.magnitude())
                         best = candidate;
                 }
                 partitions.add(new Partition(shape, verdict(!evidence.isEmpty(), localWarnings),
-                        left.size() * right.size(), q.checks, evidence, localWarnings));
+                        left.size() * right.size(), q.checks, evidence, triggers, localWarnings));
                 warnings.addAll(localWarnings);
                 checks += q.checks;
             }

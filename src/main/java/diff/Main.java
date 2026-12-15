@@ -88,6 +88,9 @@ public final class Main {
                 for (var rule : result.aliasRules())
                     System.out.println(rule.kind() + " possible in " + rule.condition()
                             + (rule.complete() ? "" : " (partial coverage)"));
+                for (var partition : result.partitions())
+                    partition.triggers().forEach((kind, trigger) -> System.out.println(
+                            kind + " · " + trigger.coverage() + " · " + trigger.condition()));
                 System.out.println("Minimality: " + result.minimality());
                 System.out.println("JUnit:  " + junit);
             } else if (Files.exists(junit)) {

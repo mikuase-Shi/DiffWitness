@@ -43,6 +43,25 @@ class DiagnosticsTest {
         var result = compare(a, b, Limits.defaults());
         assertEquals("DIFFERENT", result.status());
         assertEquals("UNCONFIRMED", result.minimality());
+        assertEquals("SUFFICIENT", result.partitions().get(0).triggers().get("RETURN").coverage());
         assertFalse(result.partitions().get(0).warnings().isEmpty());
+    }
+
+    @Test void proveRangeAndEqualityTogether() throws Exception {
+        var result = compare(Path.of("examples/eligibility/before/Eligibility.java"),
+                Path.of("examples/eligibility/after/Eligibility.java"), Limits.defaults());
+        var trigger = result.partitions().get(0).triggers().get("RETURN");
+        assertEquals("arg0 == 18 && arg1 >= 100", trigger.condition());
+        assertEquals("EXACT_WITHIN_BOUNDS", trigger.coverage());
+    }
+
+    @Test void disconnectedSetIsNotOneInterval() throws Exception {
+        Path a = root.resolve("A.java"), b = root.resolve("B.java");
+        Files.writeString(a, "public class A { public static int run(int x){ return 0; } }");
+        Files.writeString(b, "public class B { public static int run(int x){ return x < -1 || x > 1 ? 1 : 0; } }");
+        var result = compare(a, b, Limits.defaults());
+        var trigger = result.partitions().get(0).triggers().get("RETURN");
+        assertEquals("SUFFICIENT", trigger.coverage());
+        assertTrue(Set.of("arg0 <= -2", "arg0 >= 2").contains(trigger.condition()));
     }
 }
