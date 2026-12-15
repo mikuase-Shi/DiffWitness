@@ -74,7 +74,7 @@ Requires shared arguments within these bounds.
   --method sum --report out/refactor/index.html
 ```
 
-折扣例子命中 `100`。查表例子用空数组和下标 `0` 复现越界。求和例子在默认范围内未发现差异，追加 `--loops 0` 会得到 `UNKNOWN`。每组实验建议使用独立的输出目录，避免混淆前一次生成的测试。
+折扣例子命中 `100`。查表例子用空数组和下标 `0` 复现越界。求和例子在默认范围内未发现差异。把最后一条命令的输出改为 `--report out/cutoff/index.html`，再追加 `--loops 0`，会得到 `UNKNOWN`。每组实验建议使用独立的输出目录，避免混淆前一次生成的测试。
 
 | 结果 | 含义 |
 | --- | --- |

@@ -4,7 +4,7 @@
 
 ## 环境与命令
 
-记录环境为 macOS arm64、Corretto 17.0.21.1、Gradle 9.7.1、Tai-e 0.5.4、Z3 4.15.4。另在 Linux arm64 的 Temurin 17 容器运行了相同的 40 对输入。Python 3 仅用于验收和汇总，不参与求解。
+记录环境为 macOS arm64、Corretto 17.0.21.1、Gradle 9.7.1、Tai-e 0.5.4、Z3 4.15.4。另在 Linux arm64 的 Temurin 17 容器中核对了 40 组主样例和 3 组历史模型的分类，全部匹配且没有未决警告。40 组主样例的两维反例成本也一致。Python 3 仅用于验收和汇总，不参与求解。
 
 ```sh
 ./gradlew clean prepare test
@@ -64,3 +64,12 @@ python3 scripts/history.py
 ```
 
 第一组产生数组变化，后两组在各自的观察范围内没有检出差异。可以把第一组输出的 RegressionTest.java 放进带有 JUnit Jupiter 5 的测试目录，与两个版本的 Buffer.java 分别编译运行。
+
+## 容器交叉检查
+
+使用 [README](../README.md) 中的构建命令准备本机架构的镜像。以下两次容器运行相互独立，不需要网络。它们在标准输出中列出分类及警告。上游未修改源码的独立回放由宿主机上的 history.py 完成。
+
+```sh
+docker run --rm --network none --hostname localhost diffwitness:local bench benchmarks/cases.tsv out/main.csv 1000 42
+docker run --rm --network none --hostname localhost diffwitness:local bench benchmarks/history/cases.tsv out/history.csv 1000 42
+```
