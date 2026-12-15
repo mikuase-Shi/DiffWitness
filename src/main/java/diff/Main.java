@@ -82,7 +82,10 @@ public final class Main {
                 System.out.println("JVM verified · " + w.kind() + " · " + Report.arguments(w));
                 System.out.println("Before: " + Report.describe(w.before().output()));
                 System.out.println("After:  " + Report.describe(w.after().output()));
+                if (result.sharingRequired()) System.out.println("Requires shared arguments within these bounds.");
                 System.out.println("JUnit:  " + junit);
+            } else if (Files.exists(junit)) {
+                System.err.println("No new JUnit generated. Existing file unchanged: " + junit);
             }
             result.warnings().forEach(warning -> System.err.println("Incomplete: " + warning));
             System.out.println("Report: " + html + " · " + json);

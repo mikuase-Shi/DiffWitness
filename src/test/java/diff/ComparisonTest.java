@@ -90,7 +90,11 @@ class ComparisonTest {
         var pure = new Limits(10000, 4, 8, 4, 128, 5000, true, false);
         assertEquals("NO_DIFF_WITHIN_BOUNDS", run("Snapshot", single).status());
         assertEquals("NO_DIFF_WITHIN_BOUNDS", run("Snapshot", pure).status());
-        var w = run("Snapshot", Limits.defaults()).witness();
+        var full = run("Snapshot", Limits.defaults());
+        assertTrue(full.sharingRequired());
+        assertFalse(run("AliasedRead", single).sharingRequired());
+        assertEquals(2, full.partitions().size());
+        var w = full.witness();
         assertSame(w.arguments()[0], w.arguments()[1]);
         assertEquals(1, w.cells());
         assertEquals(1, w.magnitude());

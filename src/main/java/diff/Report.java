@@ -41,8 +41,10 @@ final class Report {
         fields.put("cost", w == null ? "" : w.cells() + (w.cells() == 1 ? " cell" : " cells") + " &nbsp; · &nbsp; L1 = " + w.magnitude());
         fields.put("old", side(a, w == null ? null : w.before(), "Before"));
         fields.put("new", side(b, w == null ? null : w.after(), "After"));
-        fields.put("change", change(w));
-        fields.put("stats", r.shapes() + " alias shapes · " + r.beforePaths() + " + " + r.afterPaths()
+        fields.put("change", change(w) + (r.sharingRequired()
+                ? "<small>Requires shared arguments within these bounds.</small>" : ""));
+        fields.put("partitions", partitions(r));
+        fields.put("stats", r.partitions().size() + " alias partitions · " + r.beforePaths() + " + " + r.afterPaths()
                 + " paths · " + r.pairs() + " pairs · " + r.checks() + " solver queries · " + r.millis() + " ms");
         Limits l = r.limits();
         fields.put("limits", "±" + l.bound() + " integers · length ≤ " + l.length() + " · " + l.loops()
@@ -77,6 +79,20 @@ final class Report {
             case "EXCEPTION" -> "Exception behavior changed";
             default -> "Return value changed";
         };
+    }
+
+    private static String partitions(Result r) {
+        if (r.partitions().size() < 2) return "";
+        StringBuilder out = new StringBuilder("<details><summary>Does sharing matter?</summary><pre>");
+        for (Partition p : r.partitions()) {
+            StringJoiner bindings = new StringJoiner(", ");
+            for (int i = 0; i < p.owners().length; i++)
+                if (p.owners()[i] >= 0 && p.owners()[i] != i)
+                    bindings.add("arg" + i + " = arg" + p.owners()[i]);
+            String name = p.shared() ? bindings.toString() : "Distinct arrays";
+            out.append(String.format("%-32s %-24s %d queries%n", name, p.status(), p.queries()));
+        }
+        return out.append("</pre></details>").toString();
     }
 
     private static String change(Witness w) {

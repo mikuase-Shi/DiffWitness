@@ -1,0 +1,66 @@
+{
+  "after" : "Buffer",
+  "analysis" : {
+    "status" : "DIFFERENT",
+    "limits" : {
+      "bound" : 10000,
+      "length" : 4,
+      "loops" : 8,
+      "calls" : 4,
+      "paths" : 128,
+      "timeout" : 5000,
+      "aliases" : true,
+      "mutations" : true
+    },
+    "witness" : {
+      "kind" : "MUTATION",
+      "arguments" : [ [ 1 ], [ 1 ] ],
+      "owners" : [ 0, 0 ],
+      "before" : {
+        "lines" : [ 3, 4, 5, 6, 7 ],
+        "condition" : "(not (= arg0_len #x00000000))",
+        "output" : {
+          "returned" : 1,
+          "exception" : null,
+          "arrays" : {
+            "0" : [ 2 ],
+            "1" : [ 2 ]
+          }
+        }
+      },
+      "after" : {
+        "lines" : [ 3, 4, 5, 6 ],
+        "condition" : "(not (= arg0_len #x00000000))",
+        "output" : {
+          "returned" : 1,
+          "exception" : null,
+          "arrays" : {
+            "0" : [ 1 ],
+            "1" : [ 1 ]
+          }
+        }
+      },
+      "cells" : 1,
+      "magnitude" : 1
+    },
+    "warnings" : [ ],
+    "partitions" : [ {
+      "owners" : [ 0, 1 ],
+      "status" : "NO_DIFF_WITHIN_BOUNDS",
+      "pairs" : 9,
+      "queries" : 21
+    }, {
+      "owners" : [ 0, 0 ],
+      "status" : "DIFFERENT",
+      "pairs" : 4,
+      "queries" : 24
+    } ],
+    "beforePaths" : 5,
+    "afterPaths" : 5,
+    "pairs" : 13,
+    "checks" : 45,
+    "millis" : 28
+  },
+  "before" : "Buffer",
+  "method" : "adjust"
+}

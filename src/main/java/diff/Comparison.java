@@ -13,8 +13,20 @@ final class Comparison {
     record Trace(List<Integer> lines, String condition, Replay.Output output) {}
     record Witness(String kind, Object[] arguments, int[] owners, Trace before, Trace after,
                    int cells, int magnitude) {}
+    record Partition(int[] owners, String status, int pairs, int queries) {
+        boolean shared() {
+            for (int i = 0; i < owners.length; i++)
+                if (owners[i] >= 0 && owners[i] != i) return true;
+            return false;
+        }
+    }
     record Result(String status, Limits limits, Witness witness, Set<String> warnings,
-                  int shapes, int beforePaths, int afterPaths, int pairs, int checks, long millis) {}
+                  List<Partition> partitions, int beforePaths, int afterPaths, int pairs, int checks, long millis) {
+        boolean sharingRequired() {
+            return witness != null && partitions.stream().anyMatch(p ->
+                    !p.shared() && p.status().equals("NO_DIFF_WITHIN_BOUNDS"));
+        }
+    }
     private record Pair(Exit left, Exit right, BoolExpr delta) {}
 
     static Result compare(Program before, Program after, Limits limits) {
@@ -26,11 +38,14 @@ final class Comparison {
         List<int[]> shapes = Inputs.shapes(types, limits.aliases());
         Set<String> warnings = new LinkedHashSet<>();
         int oldPaths = 0, newPaths = 0, pairs = 0, checks = 0;
+        var partitions = new ArrayList<Partition>();
         Witness best = null;
         try (Context z = new Context()) {
             for (int[] shape : shapes) {
                 Inputs in = new Inputs(z, shape, limits);
-                Query q = new Query(in, limits, warnings);
+                var localWarnings = new LinkedHashSet<String>();
+                Query q = new Query(in, limits, localWarnings);
+                boolean found = false;
                 var left = new Explorer(in, q, limits, before).explore();
                 var right = new Explorer(in, q, limits, after).explore();
                 oldPaths += left.size();
@@ -52,18 +67,25 @@ final class Comparison {
                         Trace b = validate(after, args, in, model, match.right());
                         String kind = a.output().difference(b.output(), limits.mutations());
                         if (kind == null) throw new IllegalStateException("Model divergence");
+                        found = true;
                         Witness candidate = new Witness(kind, args, shape, a, b, Replay.cells(args), Replay.magnitude(args));
                         if (best == null || candidate.cells() < best.cells()
                                 || candidate.cells() == best.cells() && candidate.magnitude() < best.magnitude())
                             best = candidate;
                     }
                 }
+                partitions.add(new Partition(shape, verdict(found, localWarnings), left.size() * right.size(), q.checks));
+                warnings.addAll(localWarnings);
                 checks += q.checks;
             }
         }
-        String status = best != null ? "DIFFERENT" : warnings.isEmpty() ? "NO_DIFF_WITHIN_BOUNDS" : "UNKNOWN";
-        return new Result(status, limits, best, warnings, shapes.size(), oldPaths, newPaths, pairs, checks,
+        String status = verdict(best != null, warnings);
+        return new Result(status, limits, best, warnings, partitions, oldPaths, newPaths, pairs, checks,
                 (System.nanoTime() - start) / 1_000_000);
+    }
+
+    private static String verdict(boolean found, Set<String> warnings) {
+        return found ? "DIFFERENT" : warnings.isEmpty() ? "NO_DIFF_WITHIN_BOUNDS" : "UNKNOWN";
     }
 
     // Compare only caller-visible cells. Padding and temporary allocations are private.
