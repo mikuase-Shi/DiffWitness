@@ -1,5 +1,6 @@
 {
-  "after" : "Buffer",
+  "method" : "adjust",
+  "before" : "Buffer",
   "analysis" : {
     "status" : "DIFFERENT",
     "limits" : {
@@ -59,8 +60,9 @@
     "afterPaths" : 5,
     "pairs" : 13,
     "checks" : 45,
-    "millis" : 28
+    "replayPairs" : 1,
+    "firstVerifiedNanos" : 28648416,
+    "millis" : 29
   },
-  "before" : "Buffer",
-  "method" : "adjust"
+  "after" : "Buffer"
 }

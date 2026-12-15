@@ -27,7 +27,7 @@ final class Benchmark {
             var right = Program.load(rows.stream().map(Case::right).toList(), "run", root.resolve("right"));
             Files.createDirectories(output.toAbsolutePath().getParent());
             try (var out = new PrintWriter(Files.newBufferedWriter(output))) {
-                out.println("case,group,expected,observed,queries,solver_ms,cells,l1,random_hit,trials,random_ns,random_cells,random_l1,seed,budget,warnings");
+                out.println("case,group,expected,observed,queries,solver_ms,cells,l1,random_hit,trials,random_ns,random_cells,random_l1,seed,budget,warnings,replay_pairs,first_verified_ns");
                 for (var c : rows) {
                     Program a = left.get(c.left()), b = right.get(c.right());
                     Limits limits = Limits.defaults();
@@ -36,11 +36,11 @@ final class Benchmark {
                     String label = w == null ? r.status() : w.kind();
                     Sample sample = random(a, b, limits, samples, seed ^ c.id().hashCode());
                     System.out.println(c.id() + " " + label + " " + r.warnings());
-                    out.printf("%s,%s,%s,%s,%d,%d,%d,%d,%b,%d,%d,%d,%d,%d,%d,%d%n",
+                    out.printf("%s,%s,%s,%s,%d,%d,%d,%d,%b,%d,%d,%d,%d,%d,%d,%d,%d,%d%n",
                             c.id(), c.category(), c.expected(), label, r.checks(), r.millis(),
                             w == null ? -1 : w.cells(), w == null ? -1 : w.magnitude(),
                             sample.hit, sample.trials, sample.nanos, sample.cells, sample.magnitude,
-                            seed, samples, r.warnings().size());
+                            seed, samples, r.warnings().size(), r.replayPairs(), r.firstVerifiedNanos());
                     out.flush();
                 }
                 if (out.checkError()) throw new IllegalStateException("Could not write benchmark");

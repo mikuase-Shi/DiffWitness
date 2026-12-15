@@ -21,7 +21,8 @@ final class Comparison {
         }
     }
     record Result(String status, Limits limits, Witness witness, Set<String> warnings,
-                  List<Partition> partitions, int beforePaths, int afterPaths, int pairs, int checks, long millis) {
+                  List<Partition> partitions, int beforePaths, int afterPaths, int pairs, int checks,
+                  int replayPairs, long firstVerifiedNanos, long millis) {
         boolean sharingRequired() {
             return witness != null && partitions.stream().anyMatch(p ->
                     !p.shared() && p.status().equals("NO_DIFF_WITHIN_BOUNDS"));
@@ -39,6 +40,8 @@ final class Comparison {
         Set<String> warnings = new LinkedHashSet<>();
         int oldPaths = 0, newPaths = 0, pairs = 0, checks = 0;
         var partitions = new ArrayList<Partition>();
+        int replays = 0;
+        long firstVerified = -1;
         Witness best = null;
         try (Context z = new Context()) {
             for (int[] shape : shapes) {
@@ -67,6 +70,7 @@ final class Comparison {
                         Trace b = validate(after, args, in, model, match.right());
                         String kind = a.output().difference(b.output(), limits.mutations());
                         if (kind == null) throw new IllegalStateException("Model divergence");
+                        if (replays++ == 0) firstVerified = System.nanoTime() - start;
                         found = true;
                         Witness candidate = new Witness(kind, args, shape, a, b, Replay.cells(args), Replay.magnitude(args));
                         if (best == null || candidate.cells() < best.cells()
@@ -81,7 +85,7 @@ final class Comparison {
         }
         String status = verdict(best != null, warnings);
         return new Result(status, limits, best, warnings, partitions, oldPaths, newPaths, pairs, checks,
-                (System.nanoTime() - start) / 1_000_000);
+                replays, firstVerified, (System.nanoTime() - start) / 1_000_000);
     }
 
     private static String verdict(boolean found, Set<String> warnings) {

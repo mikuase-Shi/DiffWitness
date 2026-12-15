@@ -16,9 +16,9 @@ for group in dict.fromkeys(r["group"] for r in data):
           sum(r["random_hit"] == "true" for r in rows))
 print("Random misses", [r["case"] for r in positive if r not in shared])
 print("Paired medians for", len(shared), "common hits")
-for key in ["cells","random_cells","l1","random_l1","solver_ms","random_ns","trials"]:
+for key in ["cells","random_cells","l1","random_l1","solver_ms","first_verified_ns","random_ns","trials"]:
     print(key, median(int(r[key]) for r in shared))
 print("All cases")
-for key in ["solver_ms","random_ns","queries","trials"]:
+for key in ["solver_ms","random_ns","queries","trials","replay_pairs"]:
     nums = [int(r[key]) for r in data]
     print(key, "total", sum(nums), "median", median(nums), "max", max(nums))
