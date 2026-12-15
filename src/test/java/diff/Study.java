@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class Study {
     private static final Path OUT = Path.of("build/study");
     private final List<String> exhaustive = new ArrayList<>(List.of("case,inputs,partitions,observations,cells,l1"));
+    private final List<String> hits = new ArrayList<>(List.of(
+            "case,seed,uniform_l1,edge_l1,uniform_zeroed_l1,edge_zeroed_l1,uniform_trials,edge_trials"));
     private final List<String> modes = new ArrayList<>(List.of("case,full,distinct,ignore_writes,both_disabled"));
 
     public static void main(String[] args) throws Exception {
@@ -30,8 +32,12 @@ public final class Study {
             for (int i = 0; i < dirs.size(); i++) {
                 Program x = old.get(a.get(i)), y = next.get(b.get(i));
                 verify(x, y);
-                if (i < baselineCount) ablate(x, y);
+                if (i < baselineCount) {
+                    ablate(x, y);
+                    sample(x, y);
+                }
             }
+            Files.write(OUT.resolve("seeds.csv"), hits);
             Files.write(OUT.resolve("exhaustive.csv"), exhaustive);
             Files.write(OUT.resolve("ablation.csv"), modes);
         } finally {
@@ -69,5 +75,54 @@ public final class Study {
             row.add(analysis.witness() == null ? "0" : "1");
         }
         modes.add(row.toString());
+    }
+
+    // Decimal literals in this fixture family only. No Java lexer or evaluation of expressions.
+    private static List<Integer> edges(Program a, Program b, int bound) {
+        var values = new TreeSet<>(List.of(-1, 0, 1, -bound, bound));
+        var matcher = java.util.regex.Pattern.compile("(?<![\\w])-?\\d+").matcher(a.source() + "\n" + b.source());
+        while (matcher.find()) {
+            long n = Long.parseLong(matcher.group());
+            for (long k = n - 1; k <= n + 1; k++) if (Math.abs(k) <= bound) values.add((int) k);
+        }
+        return List.copyOf(values);
+    }
+
+    private void sample(Program x, Program y) {
+        var limits = Limits.defaults();
+        var edges = edges(x, y, limits.bound());
+        for (int i = 0; i <= 20; i++) {
+            int base = i == 20 ? 42 : i;
+            long seed = (long) base ^ x.name().hashCode();
+            var uniform = Benchmark.random(x, y, limits, 1000, seed, List.of());
+            var edge = Benchmark.random(x, y, limits, 1000, seed, edges);
+            hits.add(String.join(",", x.name(), ""+base, ""+uniform.magnitude(), ""+edge.magnitude(),
+                    ""+zeroed(x, y, uniform.input()), ""+zeroed(x, y, edge.input()),
+                    ""+uniform.trials(), ""+edge.trials()));
+        }
+    }
+
+    // Greedy postprocessing keeps the alias shape and lengths fixed. Discard a
+    // proposed zero if it would erase all observable differences.
+    private static int zeroed(Program x, Program y, Object[] args) {
+        if (args == null) return -1;
+        var seen = new HashSet<int[]>();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] instanceof Integer n) {
+                args[i] = 0;
+                if (!different(x, y, args)) args[i] = n;
+            } else if (args[i] instanceof int[] a && seen.add(a)) {
+                for (int j = 0; j < a.length; j++) {
+                    int old = a[j];
+                    a[j] = 0;
+                    if (!different(x, y, args)) a[j] = old;
+                }
+            }
+        }
+        return Replay.magnitude(args);
+    }
+
+    private static boolean different(Program x, Program y, Object[] args) {
+        return Replay.run(x.method(), args).difference(Replay.run(y.method(), args), true) != null;
     }
 }
