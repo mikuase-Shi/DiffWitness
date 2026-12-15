@@ -1,10 +1,9 @@
 plugins {
-    id 'application'
+    id 'java'
 }
 
 repositories { mavenCentral() }
 java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
-application { mainClass = 'diff.Main' }
 
 configurations { z3native }
 def z3 = '4.15.4'
@@ -14,7 +13,7 @@ def ext = System.getProperty('os.name').startsWith('Mac') ? 'dylib' : 'so'
 dependencies {
     implementation 'net.pascal-lab:tai-e:0.5.4'
     implementation "org.sosy-lab:javasmt-solver-z3:${z3}"
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.19.0'
     for (lib in ['libz3', 'libz3java']) {
         z3native "org.sosy-lab:javasmt-solver-z3:${z3}:${lib}-${cpu}@${ext}"
     }
@@ -36,4 +35,31 @@ test {
     useJUnitPlatform()
     dependsOn 'natives'
     systemProperty 'java.library.path', layout.buildDirectory.dir('native').get().asFile
+}
+tasks.register('testLibs', Sync) {
+    from configurations.testRuntimeClasspath
+    into layout.buildDirectory.dir('libs-test')
+}
+test {
+    systemProperty 'log4j2.configurationFile', file('src/main/resources/log4j2.xml').absolutePath
+}
+
+// Build on the host, ship Linux JNI libraries matching the Docker target.
+configurations { linuxZ3 }
+def linuxCpu = providers.gradleProperty('linuxCpu').getOrElse(cpu)
+dependencies {
+    for (lib in ['libz3', 'libz3java']) {
+        linuxZ3 "org.sosy-lab:javasmt-solver-z3:${z3}:${lib}-${linuxCpu}@so"
+    }
+}
+tasks.register('dockerStage', Sync) {
+    dependsOn 'classes'
+    into layout.buildDirectory.dir('stage')
+    from(sourceSets.main.output.classesDirs) { into 'classes/java/main' }
+    from(sourceSets.main.output.resourcesDir) { into 'resources/main' }
+    from(configurations.runtimeClasspath) { into 'libs-runtime' }
+    from(configurations.linuxZ3) {
+        into 'native'
+        rename { name -> name.contains('libz3java') ? 'libz3java.so' : 'libz3.so' }
+    }
 }

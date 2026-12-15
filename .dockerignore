@@ -1,0 +1,10 @@
+**
+!build/
+!build/stage/
+!build/stage/**
+!diffwitness
+!examples/
+!examples/**
+!benchmarks/
+!benchmarks/**
+!Dockerfile

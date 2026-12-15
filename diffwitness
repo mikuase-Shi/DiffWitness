@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+if [ ! -f "$base/build/classes/java/main/diff/Main.class" ] || [ ! -d "$base/build/libs-runtime" ]; then
+    (cd "$base" && ./gradlew -q prepare)
+fi
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Djava.library.path="$base/build/native" \
+    -Dlog4j2.configurationFile="$base/build/resources/main/log4j2.xml" \
+    -cp "$base/build/classes/java/main:$base/build/resources/main:$base/build/libs-runtime/*" diff.Main "$@"

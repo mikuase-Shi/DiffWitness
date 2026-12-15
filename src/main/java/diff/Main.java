@@ -1,0 +1,99 @@
+package diff;
+
+import java.nio.file.*;
+import java.util.*;
+
+public final class Main {
+    private static final String HELP = """
+            DiffWitness | bounded Java regression analysis
+            ./diffwitness compare OLD.java NEW.java --method NAME [options]
+              --report PATH      Offline HTML report (default out/report.html)
+              --json PATH        Machine-readable result (default next to HTML)
+              --junit PATH       JUnit 5 source for a witness (default RegressionTest.java beside HTML)
+              --bound N          Scalar and initial element magnitude (10000, max 1000000)
+              --length N         Array length limit (4, max 20)
+              --loops N          Back-edge budget per call and edge (8, max 256)
+              --calls N          Nested call depth (4, max 32)
+              --paths N          Terminal path budget per shape and side (128, max 512)
+              --timeout N        Milliseconds per solver query (5000, max 60000)
+              --distinct         Exclude shared array arguments
+              --ignore-writes    Compare only return values and exception types
+              --fail-on-diff     Exit 1 on a validated change (unknown 2, input/error 3)
+            ./diffwitness bench CASES.tsv OUTPUT.csv [samples] [seed]
+            Use trusted, self-contained Java sources only. Witnesses run on the local JVM.
+            """;
+
+    public static void main(String[] args) {
+        try {
+            int status = run(args);
+            if (status != 0) System.exit(status);
+        } catch (Exception e) {
+            System.err.println("DiffWitness: " + e.getMessage());
+            if (Boolean.getBoolean("diff.debug")) e.printStackTrace();
+            System.exit(3);
+        }
+    }
+
+    static int run(String[] args) throws Exception {
+        if (args.length == 0 || args[0].equals("--help")) {
+            System.out.print(HELP);
+            return 0;
+        }
+        if (args[0].equals("bench") && args.length >= 3 && args.length <= 5) {
+            Benchmark.run(Path.of(args[1]), Path.of(args[2]), args.length >= 4 ? Integer.parseInt(args[3]) : 1000,
+                    args.length >= 5 ? Long.parseLong(args[4]) : 42);
+            return 0;
+        }
+        if (!args[0].equals("compare") || args.length < 5) throw new IllegalArgumentException(HELP);
+        Map<String, String> opts = new HashMap<>();
+        for (int i = 3; i < args.length; i++) {
+            String key = args[i];
+            if (Set.of("--distinct","--ignore-writes","--fail-on-diff").contains(key)) opts.put(key, "true");
+            else if (Set.of("--method","--report","--json","--junit","--bound","--length","--loops",
+                    "--calls","--paths","--timeout").contains(key) && i+1 < args.length) opts.put(key, args[++i]);
+            else throw new IllegalArgumentException("Unknown option or missing value: " + key);
+        }
+        String method = Objects.requireNonNull(opts.get("--method"), "--method is required");
+        var d = Limits.defaults();
+        Limits limits = new Limits(num(opts,"bound",d.bound()), num(opts,"length",d.length()),
+                num(opts,"loops",d.loops()), num(opts,"calls",d.calls()), num(opts,"paths",d.paths()),
+                num(opts,"timeout",d.timeout()), !opts.containsKey("--distinct"), !opts.containsKey("--ignore-writes"));
+        Path left = Path.of(args[1]), right = Path.of(args[2]);
+        Path html = Path.of(opts.getOrDefault("--report","out/report.html"));
+        Path json = Path.of(opts.getOrDefault("--json",html.resolveSibling("result.json").toString()));
+        Path junit = Path.of(opts.getOrDefault("--junit",html.resolveSibling("RegressionTest.java").toString()));
+        if (!junit.getFileName().toString().equals("RegressionTest.java"))
+            throw new IllegalArgumentException("JUnit file must be named RegressionTest.java");
+        var paths = new HashSet<Path>();
+        for (Path f : List.of(left, right)) paths.add(f.toRealPath());
+        for (Path f : List.of(html, json, junit)) {
+            Path normalized = Files.exists(f) ? f.toRealPath() : f.toAbsolutePath().normalize();
+            if (Files.isSymbolicLink(f) || !paths.add(normalized)) throw new IllegalArgumentException("Overlapping paths");
+        }
+        Path tmp = Files.createTempDirectory("diffwitness-");
+        try {
+            var old = Program.load(List.of(left), method, tmp.resolve("before")).get(left);
+            var next = Program.load(List.of(right), method, tmp.resolve("after")).get(right);
+            var result = Comparison.compare(old, next, limits);
+            Report.write(old, next, result, html, json, junit);
+            System.out.println(result.status() + "  " + method + "  " + result.checks() + " queries  " + result.millis() + " ms");
+            var w = result.witness();
+            if (w != null) {
+                System.out.println("JVM verified · " + w.kind() + " · " + Report.arguments(w));
+                System.out.println("Before: " + Report.describe(w.before().output()));
+                System.out.println("After:  " + Report.describe(w.after().output()));
+                System.out.println("JUnit:  " + junit);
+            }
+            result.warnings().forEach(warning -> System.err.println("Incomplete: " + warning));
+            System.out.println("Report: " + html + " · " + json);
+            if (result.status().equals("UNKNOWN")) return 2;
+            return w != null && opts.containsKey("--fail-on-diff") ? 1 : 0;
+        } finally {
+            Program.clean(tmp);
+        }
+    }
+
+    private static int num(Map<String, String> values, String key, int fallback) {
+        return Integer.parseInt(values.getOrDefault("--" + key, String.valueOf(fallback)));
+    }
+}
