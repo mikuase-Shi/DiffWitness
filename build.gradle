@@ -1,0 +1,39 @@
+plugins {
+    id 'application'
+}
+
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+application { mainClass = 'diff.Main' }
+
+configurations { z3native }
+def z3 = '4.15.4'
+def cpu = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x64'
+def ext = System.getProperty('os.name').startsWith('Mac') ? 'dylib' : 'so'
+
+dependencies {
+    implementation 'net.pascal-lab:tai-e:0.5.4'
+    implementation "org.sosy-lab:javasmt-solver-z3:${z3}"
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    for (lib in ['libz3', 'libz3java']) {
+        z3native "org.sosy-lab:javasmt-solver-z3:${z3}:${lib}-${cpu}@${ext}"
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
+}
+tasks.register('natives', Sync) {
+    from configurations.z3native
+    into layout.buildDirectory.dir('native')
+    rename { name -> name.contains('libz3java') ? "libz3java.${ext}" : "libz3.${ext}" }
+}
+tasks.register('libs', Sync) {
+    from configurations.runtimeClasspath
+    into layout.buildDirectory.dir('libs-runtime')
+}
+tasks.register('prepare') { dependsOn 'classes', 'libs', 'natives' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+test {
+    useJUnitPlatform()
+    dependsOn 'natives'
+    systemProperty 'java.library.path', layout.buildDirectory.dir('native').get().asFile
+}
