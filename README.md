@@ -1,8 +1,16 @@
 # DiffWitness
 
+**Alias-aware differential symbolic execution for Java regression testing**
+
 **一次重构，返回值没变，调用方的数组却变了。** DiffWitness 比较同一个 Java 方法的两个版本，找出能复现行为变化的输入，交给真实 JVM 核对，再生成 JUnit 5 回归测试。
 
-[中文项目报告](REPORT.md) · [算法与源码导航](docs/architecture.md) · [实验数据](benchmarks/results.csv) · [示例测试](docs/demo/RegressionTest.java)
+[中文项目报告](REPORT.md) · [算法与源码导航](docs/architecture.md) · [复现实验](docs/experiments.md) · [真实修复](benchmarks/history/README.md) · [示例测试](docs/demo/RegressionTest.java)
+
+| 想知道什么 | 看这里 |
+| --- | --- |
+| 三个数组中，哪些参数共享会改变返回值？ | [可展开的分区报告](docs/trio/report.html) · [截图](docs/trio/report.png) |
+| 折扣、年龄或余额满足什么条件才触发变化？ | [整数触发条件](docs/eligibility/result.json) |
+| 生成的输入能复现真实代码里的变化吗？ | [六份原始源码的独立回放](benchmarks/history/README.md) |
 
 ## 用一个元素复现一次回归
 
@@ -40,6 +48,21 @@ Requires shared arguments within these bounds.
 
 打开 `out/report.html` 查看执行路径、输入、变化的下标和约束。程序同时写出 `out/result.json`。发现差异时才写出 `out/RegressionTest.java`，测试会以旧版行为为预期调用新版。可下载[离线报告](docs/demo/report.html)或直接阅读[示例 JSON](docs/demo/result.json)。
 
+**输出保护。** 默认拒绝替换已有输出。重复运行可指定新的 `--report` 目录，或在确认后追加 `--force` 覆盖报告、JSON 和生成的测试。输入路径和符号链接受保护。没有反例时不会写测试，目录中旧的测试仍属于上一次运行。待测类名为 RegressionTest 时，生成文件名自动改为 DiffWitnessRegressionTest.java。
+
+## 从反例到触发条件
+
+```sh
+./diffwitness compare examples/trio/before/Trio.java examples/trio/after/Trio.java \
+  --method run --report out/trio/index.html
+./diffwitness compare examples/eligibility/before/Eligibility.java examples/eligibility/after/Eligibility.java \
+  --method run --report out/eligibility/index.html
+```
+
+第一个例子中，只有第一个参数和其他参数共享才可能改变返回值，任意两个参数共享都可能改变写入。展开 HTML 中的分区即可看到每一类变化的 JVM 证据。
+
+第二个例子的最小反例是 `(18, 100)`。工具还验证了完整条件 `arg0 == 18 && arg1 >= 100`。最多三个纯整数参数时会尝试提取区间。`EXACT_WITHIN_BOUNDS` 表示已验证充要性，`SUFFICIENT` 仅表示满足条件就能触发差异。反例大小的证明状态单独写入 `analysis.minimality`。
+
 ## 再试三个例子
 
 ```sh
@@ -74,9 +97,12 @@ Requires shared arguments within these bounds.
 python3 scripts/verify.py
 ./diffwitness bench benchmarks/cases.tsv out/repeat.csv 1000 42
 python3 scripts/summary.py out/repeat.csv
+./gradlew study
+python3 scripts/study.py build/study out/repeat.csv
+python3 scripts/history.py
 ```
 
-在仓库自带的 40 组程序上，DiffWitness 检出 32/32 组已知差异，8 组等价对照均未报告差异。固定种子的随机测试检出 23/32 组，运行开销更小。[实验设计、原始结果与局限](docs/experiments.md)
+在仓库自带的 40 组程序上，DiffWitness 检出 32/32 组已知差异，8 组等价对照均未报告差异。20 个种子下，均匀和边界偏置随机测试平均检出 23.35 和 31.70 组。独立穷举核对 37,571 组小域输入，三组历史反例也在上游原始方法上复现。[实验设计、原始结果与局限](docs/experiments.md)
 
 ## Docker
 

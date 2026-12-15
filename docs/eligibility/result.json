@@ -1,0 +1,95 @@
+{
+  "before" : "Eligibility",
+  "analysis" : {
+    "status" : "DIFFERENT",
+    "limits" : {
+      "bound" : 10000,
+      "length" : 4,
+      "loops" : 8,
+      "calls" : 4,
+      "paths" : 128,
+      "timeout" : 5000,
+      "aliases" : true,
+      "mutations" : true
+    },
+    "witness" : {
+      "kind" : "RETURN",
+      "arguments" : [ 18, 100 ],
+      "owners" : [ -1, -1 ],
+      "before" : {
+        "lines" : [ 4, 3 ],
+        "condition" : "(and (bvsle #x00000012 arg0) (bvsle #x00000064 arg1))",
+        "output" : {
+          "returned" : 1,
+          "exception" : null,
+          "arrays" : { }
+        }
+      },
+      "after" : {
+        "lines" : [ 4, 3, 4 ],
+        "condition" : "(bvsle arg0 #x00000012)",
+        "output" : {
+          "returned" : 0,
+          "exception" : null,
+          "arrays" : { }
+        }
+      },
+      "cells" : 0,
+      "magnitude" : 118
+    },
+    "warnings" : [ ],
+    "partitions" : [ {
+      "owners" : [ -1, -1 ],
+      "status" : "DIFFERENT",
+      "pairs" : 9,
+      "queries" : 70,
+      "evidence" : {
+        "RETURN" : {
+          "kind" : "RETURN",
+          "arguments" : [ 18, 100 ],
+          "owners" : [ -1, -1 ],
+          "before" : {
+            "lines" : [ 4, 3 ],
+            "condition" : "(and (bvsle #x00000012 arg0) (bvsle #x00000064 arg1))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : { }
+            }
+          },
+          "after" : {
+            "lines" : [ 4, 3, 4 ],
+            "condition" : "(bvsle arg0 #x00000012)",
+            "output" : {
+              "returned" : 0,
+              "exception" : null,
+              "arrays" : { }
+            }
+          },
+          "cells" : 0,
+          "magnitude" : 118
+        }
+      },
+      "triggers" : {
+        "RETURN" : {
+          "condition" : "arg0 == 18 && arg1 >= 100",
+          "coverage" : "EXACT_WITHIN_BOUNDS",
+          "reason" : ""
+        }
+      },
+      "warnings" : [ ]
+    } ],
+    "beforePaths" : 3,
+    "afterPaths" : 3,
+    "pairs" : 9,
+    "checks" : 70,
+    "replayPairs" : 1,
+    "firstVerifiedNanos" : 22383125,
+    "millis" : 32,
+    "aliasRules" : [ ],
+    "minimality" : "PROVEN_WITHIN_BOUNDS",
+    "sharingRequired" : false
+  },
+  "after" : "Eligibility",
+  "method" : "run"
+}

@@ -1,8 +1,7 @@
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class RegressionTest {
-    @Test
+    @org.junit.jupiter.api.Test
     void preservesBaselineBehavior() {
         int[] arg0 = new int[]{1};
         int[] arg1 = arg0;

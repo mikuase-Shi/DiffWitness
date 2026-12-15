@@ -38,12 +38,15 @@ final class Report {
         fields.put("warnings", r.warnings().isEmpty() ? "" :
                 "<p class='warn'>Incomplete search · " + esc(String.join(" · ", r.warnings())) + "</p>");
         fields.put("input", w == null ? "No verified witness" : esc(arguments(w)));
-        fields.put("cost", w == null ? "" : w.cells() + (w.cells() == 1 ? " cell" : " cells") + " &nbsp; · &nbsp; L1 = " + w.magnitude());
+        fields.put("cost", w == null ? "" : w.cells() + (w.cells() == 1 ? " cell" : " cells") + " &nbsp; · &nbsp; L1 = " + w.magnitude()
+                + " &nbsp; · &nbsp; " + (r.minimality().equals("PROVEN_WITHIN_BOUNDS")
+                        ? "Minimum within bounds" : "Minimum unconfirmed"));
         fields.put("old", side(a, w == null ? null : w.before(), "Before"));
         fields.put("new", side(b, w == null ? null : w.after(), "After"));
         fields.put("change", change(w) + (r.sharingRequired()
                 ? "<small>Requires shared arguments within these bounds.</small>" : ""));
         fields.put("partitions", partitions(r));
+        fields.put("diagnosis", diagnosis(r));
         fields.put("stats", r.partitions().size() + " alias partitions · " + r.beforePaths() + " + " + r.afterPaths()
                 + " paths · " + r.pairs() + " pairs · " + r.checks() + " solver queries · " + r.millis() + " ms");
         Limits l = r.limits();
@@ -77,18 +80,46 @@ final class Report {
         };
     }
 
+    private static String diagnosis(Result r) {
+        var out = new StringBuilder();
+        for (var rule : r.aliasRules()) {
+            out.append("<div class='rule'><label>").append(rule.kind()).append("</label><code>")
+                    .append(esc(rule.condition())).append("</code><small>")
+                    .append(rule.complete() ? "Verified partitions" : "Partial coverage").append("</small></div>");
+        }
+        for (var p : r.partitions()) p.triggers().forEach((kind, t) -> {
+            out.append("<div class='rule'><label>").append(kind).append("</label><code>")
+                    .append(esc(t.condition())).append("</code><small>")
+                    .append(t.coverage().equals("EXACT_WITHIN_BOUNDS") ? "Exact within bounds"
+                            : "Sufficient · " + esc(t.reason())).append("</small></div>");
+        });
+        if (out.isEmpty()) return "";
+        String heading = r.partitions().size() > 1
+                ? "Which alias relationships admit a difference?" : "Which inputs trigger a difference?";
+        return "<section class='diagnosis'><h2>" + heading + "</h2>" + out + "</section>";
+    }
+
     private static String partitions(Result r) {
         if (r.partitions().size() < 2) return "";
-        StringBuilder out = new StringBuilder("<details><summary>Does sharing matter?</summary><pre>");
+        var out = new StringBuilder("<details open><summary>Evidence by alias partition</summary>"
+                + "<p class='key'>An equals sign joins references to one object. A vertical bar separates distinct objects."
+                + " Expand a row for its JVM replay.</p>");
         for (Partition p : r.partitions()) {
-            StringJoiner bindings = new StringJoiner(", ");
-            for (int i = 0; i < p.owners().length; i++)
-                if (p.owners()[i] >= 0 && p.owners()[i] != i)
-                    bindings.add("arg" + i + " = arg" + p.owners()[i]);
-            String name = p.shared() ? bindings.toString() : "Distinct arrays";
-            out.append(String.format("%-32s %-24s %d queries%n", name, p.status(), p.queries()));
+            String name = esc(Aliases.describe(p.owners()));
+            var keys = p.evidence().keySet();
+            String labels = keys.isEmpty() ? p.status() : String.join(" + ", keys);
+            out.append("<details class='partition'><summary><code>").append(name)
+                    .append("</code><span>").append(labels).append("</span><small>")
+                    .append(p.queries()).append(" queries</small></summary>");
+            if (keys.isEmpty()) out.append("<p class='key'>No witness in the explored paths.</p>");
+            p.evidence().forEach((key, w) -> out.append("<pre>").append(key).append(" · ")
+                    .append(esc(arguments(w))).append("\nBefore    ").append(esc(describe(w.before().output())))
+                    .append("\nAfter     ").append(esc(describe(w.after().output()))).append("</pre>"));
+            if (!p.warnings().isEmpty()) out.append("<p class='warn'>")
+                    .append(esc(String.join(" · ", p.warnings()))).append("</p>");
+            out.append("</details>");
         }
-        return out.append("</pre></details>").toString();
+        return out.append("</details>").toString();
     }
 
     private static String change(Witness w) {

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>run() · DiffWitness</title>
+<style>
+*{box-sizing:border-box}body{--ink:#172935;--teal:#006c60;--edge:#ced9dd;--mono:ui-monospace,"SF Mono",Consolas,monospace;background:#f5f7f7;margin:0;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header>div{width:min(1280px,94%);margin:auto}header{background:#102733;color:#fff}header>div,.row,h2,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{padding:17px 0}strong{font-size:19px;letter-spacing:-.5px}b{color:#78dfb8;font:700 19px var(--mono);padding-right:9px}
+header span,.result,.evidence,pre,.code{font-family:var(--mono)}main{padding:30px 0 60px}h1{font-size:clamp(25px,3vw,36px);margin:5px 0 18px;letter-spacing:-1.2px;line-height:1.2}
+label,.badge{font-size:12px;font-weight:650;color:var(--teal);letter-spacing:.09em;text-transform:uppercase}.badge{letter-spacing:.015em;text-transform:none;border:1px solid #b3d7cd;background:#e1f3ef;border-radius:20px;padding:6px 13px}.none .badge{color:var(--ink);background:#eef2f4;border-color:var(--edge)}
+.evidence,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.evidence{background:white;border:1px solid var(--edge);border-radius:12px;padding:18px 20px;margin-bottom:23px;overflow-wrap:anywhere}.evidence>div+div{border-left:1px solid var(--edge);padding-left:20px}.evidence p{margin:4px 0;font-size:17px;font-weight:600}.evidence small,small,footer{color:#526a76;font:13px/1.6 system-ui,sans-serif}
+section,main>details{border:1px solid var(--edge);background:white;border-radius:12px;overflow:hidden;--accent:var(--teal);--wash:#e9f6f1}section+section{--accent:#a04417;--wash:#fff0e6}h2{margin:0;padding:14px 18px;font-size:16px}small{overflow-wrap:anywhere}
+.result{background:var(--ink);color:white;padding:13px 18px;font-size:14px;overflow-wrap:anywhere}
+.code,pre{overflow:auto;white-space:pre;font-size:13px;line-height:1.85;padding:13px 0;margin:0}.code>div{min-width:100%;width:max-content;padding-right:14px;border-left:3px solid transparent}.code .hit{background:var(--wash);border-color:var(--accent)}i{display:inline-block;width:38px;text-align:right;margin-right:17px;color:#6f828b;font-style:normal;user-select:none}
+details{border-top:1px solid var(--edge)}summary{cursor:pointer;font-weight:600;font-size:14px;padding:13px 18px}summary:hover{background:#f0f5f6}pre{padding:12px 18px;background:#f8fafb}
+main>details+details{margin-top:12px}footer{margin:18px 0 22px;gap:5px}.warn{color:#963f10}.legend{margin:10px 0 0;font-size:12px;color:#526a76}
+@media(max-width:850px){.grid,.evidence{grid-template-columns:1fr}.evidence>div+div{border:0;border-top:1px solid var(--edge);padding:12px 0 0}.code{font-size:12px}i{width:24px;margin-right:9px}}
+.diagnosis{margin:-6px 0 22px;background:#eef6f4;border-color:#bedcd4}.diagnosis h2{padding:12px 18px 6px}.rule,.partition summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.rule{padding:5px 18px 12px}.rule code,.partition code{font:600 14px var(--mono);overflow-wrap:anywhere}.rule label{min-width:90px}.rule small,.partition small{margin-left:auto}
+.partition summary:before{content:"+";color:var(--teal);font:bold 18px var(--mono)}.partition[open] summary:before{content:"−"}.partition span{font:600 12px var(--mono);color:var(--teal);overflow-wrap:anywhere}.partition summary{gap:10px}.partition code{min-width:210px}.key,.partition .warn{margin:0 18px 13px;color:#526a76;font-size:13px}.partition .warn{color:#963f10}
+@media(max-width:600px){.rule,.partition summary{gap:8px}.rule small,.partition small{margin-left:0}.rule code{width:100%}.partition code{min-width:0}.partition span{width:100%}.evidence p{font-size:14px}.rule small{width:100%}}
+</style>
+<header><div><strong><b>⇄</b>DiffWitness</strong><span>run()</span></div></header>
+<main class="verified">
+<div class="row"><label>RETURN</label><span class="badge">JVM replay verified</span></div>
+<h1>Return value changed</h1>
+<div class="evidence"><div><label>Input</label><p>arg0 = [0], arg1 = arg0, arg2 = arg0</p><small>1 cell &nbsp; · &nbsp; L1 = 0 &nbsp; · &nbsp; Minimum within bounds</small></div>
+<div><label>Observed delta</label><p>return 3 → return 1</p><p>arg0[0] &nbsp; 3 → 1</p><small>Requires shared arguments within these bounds.</small></div></div>
+<section class='diagnosis'><h2>Which alias relationships admit a difference?</h2><div class='rule'><label>RETURN</label><code>arg0 == arg2 || arg0 == arg1</code><small>Verified partitions</small></div><div class='rule'><label>MUTATION</label><code>arg0 == arg2 || arg1 == arg2 || arg0 == arg1</code><small>Verified partitions</small></div></section>
+<div class="grid"><section><h2>Before<small>Trio.java</small></h2><div class='result'>return 3  arg0 = [3]  arg1 = [3]  arg2 = [3]</div><div class='code'><div><i>1</i>public class Trio {</div><div><i>2</i>    public static int run(int[] a, int[] b, int[] c) {</div><div class='hit'><i>3</i>        if (a.length == 0 || b.length == 0 || c.length == 0) return 0;</div><div class='hit'><i>4</i>        a[0] = 1;</div><div class='hit'><i>5</i>        b[0] = 2;</div><div class='hit'><i>6</i>        c[0] = 3;</div><div class='hit'><i>7</i>        return a[0];</div><div><i>8</i>    }</div><div><i>9</i>}</div></div><details><summary>Path &amp; constraints</summary><pre>[4, 5, 6, 3, 4, 5, 6, 7]
+
+(not (= arg0_len #x00000000))</pre></details></section><section><h2>After<small>Trio.java</small></h2><div class='result'>return 1  arg0 = [1]  arg1 = [1]  arg2 = [1]</div><div class='code'><div><i>1</i>public class Trio {</div><div><i>2</i>    public static int run(int[] a, int[] b, int[] c) {</div><div class='hit'><i>3</i>        if (a.length == 0 || b.length == 0 || c.length == 0) return 0;</div><div class='hit'><i>4</i>        c[0] = 3;</div><div class='hit'><i>5</i>        b[0] = 2;</div><div class='hit'><i>6</i>        a[0] = 1;</div><div class='hit'><i>7</i>        return a[0];</div><div><i>8</i>    }</div><div><i>9</i>}</div></div><details><summary>Path &amp; constraints</summary><pre>[6, 5, 4, 3, 4, 5, 6, 7]
+
+(not (= arg0_len #x00000000))</pre></details></section></div>
+<p class="legend">Tinted lines follow the selected symbolic path using compiler line numbers. JVM replay checks outcomes.</p>
+<footer><div>5 alias partitions · 15 + 15 paths · 47 pairs · 157 solver queries · 41 ms</div><div>±10000 integers · length ≤ 4 · 8 back edges · depth 4 · path cap 128 · 5000 ms/query · all aliases · writes included</div></footer>
+<details open><summary>Evidence by alias partition</summary><p class='key'>An equals sign joins references to one object. A vertical bar separates distinct objects. Expand a row for its JVM replay.</p><details class='partition'><summary><code>arg0 | arg1 | arg2</code><span>NO_DIFF_WITHIN_BOUNDS</span><small>30 queries</small></summary><p class='key'>No witness in the explored paths.</p></details><details class='partition'><summary><code>arg0 = arg2 | arg1</code><span>RETURN + MUTATION</span><small>32 queries</small></summary><pre>RETURN · arg0 = [0], arg1 = [0], arg2 = arg0
+Before    return 3  arg0 = [3]  arg1 = [2]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [2]  arg2 = [1]</pre><pre>MUTATION · arg0 = [0], arg1 = [0], arg2 = arg0
+Before    return 3  arg0 = [3]  arg1 = [2]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [2]  arg2 = [1]</pre></details><details class='partition'><summary><code>arg0 | arg1 = arg2</code><span>MUTATION</span><small>31 queries</small></summary><pre>MUTATION · arg0 = [0], arg1 = [0], arg2 = arg1
+Before    return 1  arg0 = [1]  arg1 = [3]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [2]  arg2 = [2]</pre></details><details class='partition'><summary><code>arg0 = arg1 | arg2</code><span>RETURN + MUTATION</span><small>32 queries</small></summary><pre>RETURN · arg0 = [0], arg1 = arg0, arg2 = [0]
+Before    return 2  arg0 = [2]  arg1 = [2]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [1]  arg2 = [3]</pre><pre>MUTATION · arg0 = [0], arg1 = arg0, arg2 = [0]
+Before    return 2  arg0 = [2]  arg1 = [2]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [1]  arg2 = [3]</pre></details><details class='partition'><summary><code>arg0 = arg1 = arg2</code><span>RETURN + MUTATION</span><small>32 queries</small></summary><pre>RETURN · arg0 = [0], arg1 = arg0, arg2 = arg0
+Before    return 3  arg0 = [3]  arg1 = [3]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [1]  arg2 = [1]</pre><pre>MUTATION · arg0 = [0], arg1 = arg0, arg2 = arg0
+Before    return 3  arg0 = [3]  arg1 = [3]  arg2 = [3]
+After     return 1  arg0 = [1]  arg1 = [1]  arg2 = [1]</pre></details></details>
+<details open><summary>RegressionTest.java</summary><pre>import static org.junit.jupiter.api.Assertions.*;
+
+public class RegressionTest {
+    @org.junit.jupiter.api.Test
+    void preservesBaselineBehavior() {
+        int[] arg0 = new int[]{0};
+        int[] arg1 = arg0;
+        int[] arg2 = arg0;
+        int actual = assertDoesNotThrow(() -&gt; Trio.run(arg0, arg1, arg2));
+        assertEquals(3, actual);
+        assertArrayEquals(new int[]{3}, arg0);
+    }
+}
+</pre></details>
+</main></html>

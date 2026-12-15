@@ -1,6 +1,4 @@
 {
-  "method" : "adjust",
-  "before" : "Buffer",
   "analysis" : {
     "status" : "DIFFERENT",
     "limits" : {
@@ -49,20 +47,67 @@
       "owners" : [ 0, 1 ],
       "status" : "NO_DIFF_WITHIN_BOUNDS",
       "pairs" : 9,
-      "queries" : 21
+      "queries" : 22,
+      "evidence" : { },
+      "triggers" : { },
+      "warnings" : [ ]
     }, {
       "owners" : [ 0, 0 ],
       "status" : "DIFFERENT",
       "pairs" : 4,
-      "queries" : 24
+      "queries" : 25,
+      "evidence" : {
+        "MUTATION" : {
+          "kind" : "MUTATION",
+          "arguments" : [ [ 1 ], [ 1 ] ],
+          "owners" : [ 0, 0 ],
+          "before" : {
+            "lines" : [ 3, 4, 5, 6, 7 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 2 ],
+                "1" : [ 2 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 3, 4, 5, 6 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 1 ]
+              }
+            }
+          },
+          "cells" : 1,
+          "magnitude" : 1
+        }
+      },
+      "triggers" : { },
+      "warnings" : [ ]
     } ],
     "beforePaths" : 5,
     "afterPaths" : 5,
     "pairs" : 13,
-    "checks" : 45,
+    "checks" : 47,
     "replayPairs" : 1,
-    "firstVerifiedNanos" : 28648416,
-    "millis" : 29
+    "firstVerifiedNanos" : 28028792,
+    "millis" : 28,
+    "aliasRules" : [ {
+      "kind" : "MUTATION",
+      "condition" : "arg0 == arg1",
+      "complete" : true
+    } ],
+    "minimality" : "PROVEN_WITHIN_BOUNDS",
+    "sharingRequired" : true
   },
-  "after" : "Buffer"
+  "after" : "Buffer",
+  "method" : "adjust",
+  "before" : "Buffer"
 }

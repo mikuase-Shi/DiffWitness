@@ -1,0 +1,346 @@
+{
+  "before" : "Trio",
+  "analysis" : {
+    "status" : "DIFFERENT",
+    "limits" : {
+      "bound" : 10000,
+      "length" : 4,
+      "loops" : 8,
+      "calls" : 4,
+      "paths" : 128,
+      "timeout" : 5000,
+      "aliases" : true,
+      "mutations" : true
+    },
+    "witness" : {
+      "kind" : "RETURN",
+      "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+      "owners" : [ 0, 0, 0 ],
+      "before" : {
+        "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+        "condition" : "(not (= arg0_len #x00000000))",
+        "output" : {
+          "returned" : 3,
+          "exception" : null,
+          "arrays" : {
+            "0" : [ 3 ],
+            "1" : [ 3 ],
+            "2" : [ 3 ]
+          }
+        }
+      },
+      "after" : {
+        "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+        "condition" : "(not (= arg0_len #x00000000))",
+        "output" : {
+          "returned" : 1,
+          "exception" : null,
+          "arrays" : {
+            "0" : [ 1 ],
+            "1" : [ 1 ],
+            "2" : [ 1 ]
+          }
+        }
+      },
+      "cells" : 1,
+      "magnitude" : 0
+    },
+    "warnings" : [ ],
+    "partitions" : [ {
+      "owners" : [ 0, 1, 2 ],
+      "status" : "NO_DIFF_WITHIN_BOUNDS",
+      "pairs" : 16,
+      "queries" : 30,
+      "evidence" : { },
+      "triggers" : { },
+      "warnings" : [ ]
+    }, {
+      "owners" : [ 0, 1, 0 ],
+      "status" : "DIFFERENT",
+      "pairs" : 9,
+      "queries" : 32,
+      "evidence" : {
+        "RETURN" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 1, 0 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 3,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 3 ],
+                "1" : [ 2 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 2 ],
+                "2" : [ 1 ]
+              }
+            }
+          },
+          "cells" : 2,
+          "magnitude" : 0
+        },
+        "MUTATION" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 1, 0 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 3,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 3 ],
+                "1" : [ 2 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 2 ],
+                "2" : [ 1 ]
+              }
+            }
+          },
+          "cells" : 2,
+          "magnitude" : 0
+        }
+      },
+      "triggers" : { },
+      "warnings" : [ ]
+    }, {
+      "owners" : [ 0, 1, 1 ],
+      "status" : "DIFFERENT",
+      "pairs" : 9,
+      "queries" : 31,
+      "evidence" : {
+        "MUTATION" : {
+          "kind" : "MUTATION",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 1, 1 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 3 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg1_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 2 ],
+                "2" : [ 2 ]
+              }
+            }
+          },
+          "cells" : 2,
+          "magnitude" : 0
+        }
+      },
+      "triggers" : { },
+      "warnings" : [ ]
+    }, {
+      "owners" : [ 0, 0, 2 ],
+      "status" : "DIFFERENT",
+      "pairs" : 9,
+      "queries" : 32,
+      "evidence" : {
+        "RETURN" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 0, 2 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg2_len #x00000000)))",
+            "output" : {
+              "returned" : 2,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 2 ],
+                "1" : [ 2 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg2_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 1 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "cells" : 2,
+          "magnitude" : 0
+        },
+        "MUTATION" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 0, 2 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg2_len #x00000000)))",
+            "output" : {
+              "returned" : 2,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 2 ],
+                "1" : [ 2 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(and (not (= arg0_len #x00000000)) (not (= arg2_len #x00000000)))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 1 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "cells" : 2,
+          "magnitude" : 0
+        }
+      },
+      "triggers" : { },
+      "warnings" : [ ]
+    }, {
+      "owners" : [ 0, 0, 0 ],
+      "status" : "DIFFERENT",
+      "pairs" : 4,
+      "queries" : 32,
+      "evidence" : {
+        "RETURN" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 0, 0 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 3,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 3 ],
+                "1" : [ 3 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 1 ],
+                "2" : [ 1 ]
+              }
+            }
+          },
+          "cells" : 1,
+          "magnitude" : 0
+        },
+        "MUTATION" : {
+          "kind" : "RETURN",
+          "arguments" : [ [ 0 ], [ 0 ], [ 0 ] ],
+          "owners" : [ 0, 0, 0 ],
+          "before" : {
+            "lines" : [ 4, 5, 6, 3, 4, 5, 6, 7 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 3,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 3 ],
+                "1" : [ 3 ],
+                "2" : [ 3 ]
+              }
+            }
+          },
+          "after" : {
+            "lines" : [ 6, 5, 4, 3, 4, 5, 6, 7 ],
+            "condition" : "(not (= arg0_len #x00000000))",
+            "output" : {
+              "returned" : 1,
+              "exception" : null,
+              "arrays" : {
+                "0" : [ 1 ],
+                "1" : [ 1 ],
+                "2" : [ 1 ]
+              }
+            }
+          },
+          "cells" : 1,
+          "magnitude" : 0
+        }
+      },
+      "triggers" : { },
+      "warnings" : [ ]
+    } ],
+    "beforePaths" : 15,
+    "afterPaths" : 15,
+    "pairs" : 47,
+    "checks" : 157,
+    "replayPairs" : 7,
+    "firstVerifiedNanos" : 28211542,
+    "millis" : 41,
+    "aliasRules" : [ {
+      "kind" : "RETURN",
+      "condition" : "arg0 == arg2 || arg0 == arg1",
+      "complete" : true
+    }, {
+      "kind" : "MUTATION",
+      "condition" : "arg0 == arg2 || arg1 == arg2 || arg0 == arg1",
+      "complete" : true
+    } ],
+    "minimality" : "PROVEN_WITHIN_BOUNDS",
+    "sharingRequired" : true
+  },
+  "after" : "Trio",
+  "method" : "run"
+}
