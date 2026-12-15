@@ -1,0 +1,7 @@
+DiffWitness project code and documentation
+Copyright (c) 2026 mikuase-Shi. All rights reserved.
+
+The Gradle Wrapper and its launchers retain their upstream license.
+See gradle/GRADLE-LICENSE.txt and gradle/GRADLE-NOTICE.txt.
+Other dependencies are retrieved separately by Gradle and retain their
+respective upstream licenses. See docs/dependencies.md.
