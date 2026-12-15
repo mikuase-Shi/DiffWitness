@@ -13,7 +13,8 @@ final class Comparison {
     record Trace(List<Integer> lines, String condition, Replay.Output output) {}
     record Witness(String kind, Object[] arguments, int[] owners, Trace before, Trace after,
                    int cells, int magnitude) {}
-    record Partition(int[] owners, String status, int pairs, int queries) {
+    record Partition(int[] owners, String status, int pairs, int queries,
+                     Map<String, Witness> evidence, Set<String> warnings) {
         boolean shared() {
             for (int i = 0; i < owners.length; i++)
                 if (owners[i] >= 0 && owners[i] != i) return true;
@@ -23,6 +24,9 @@ final class Comparison {
     record Result(String status, Limits limits, Witness witness, Set<String> warnings,
                   List<Partition> partitions, int beforePaths, int afterPaths, int pairs, int checks,
                   int replayPairs, long firstVerifiedNanos, long millis) {
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public List<Aliases.Rule> aliasRules() { return Aliases.rules(partitions); }
+
         @com.fasterxml.jackson.annotation.JsonProperty
         public String minimality() {
             if (witness == null) return "NOT_APPLICABLE";
@@ -55,37 +59,36 @@ final class Comparison {
                 Inputs in = new Inputs(z, shape, limits);
                 var localWarnings = new LinkedHashSet<String>();
                 Query q = new Query(in, limits, localWarnings);
-                boolean found = false;
+                var evidence = new LinkedHashMap<String, Witness>();
                 var left = new Explorer(in, q, limits, before).explore();
                 var right = new Explorer(in, q, limits, after).explore();
                 oldPaths += left.size();
                 newPaths += right.size();
                 pairs += left.size() * right.size();
-                var choices = new ArrayList<Pair>();
+                // Keep independent evidence: the cheapest return change may hide a write.
+                var observations = new LinkedHashMap<String, List<Pair>>();
                 for (Exit a : left) for (Exit b : right) {
-                    BoolExpr change = delta(in, a, b, limits);
-                    if (!change.isFalse()) choices.add(new Pair(a, b, z.mkAnd(a.condition(), b.condition(), change)));
+                    if (!Objects.equals(a.exception(), b.exception()))
+                        add(observations, "EXCEPTION", a, b, z, z.mkTrue());
+                    else if (a.result() != null && b.result() != null && !a.result().equals(b.result()))
+                        add(observations, "RETURN", a, b, z, changedReturn(z, a, b));
+                    if (limits.mutations())
+                        add(observations, "MUTATION", a, b, z, changedCells(in, a, b, limits));
                 }
-                if (!choices.isEmpty()) {
+                for (var entry : observations.entrySet()) {
+                    List<Pair> choices = entry.getValue();
                     BoolExpr any = z.mkOr(choices.stream().map(Pair::delta).toArray(BoolExpr[]::new));
-                    if (q.sat(any)) {
-                        Model model = reduce(q, in, any);
-                        Pair match = choices.stream().filter(p -> model.eval(p.delta(), true).isTrue())
-                                .findFirst().orElseThrow();
-                        Object[] args = in.concrete(model);
-                        Trace a = validate(before, args, in, model, match.left());
-                        Trace b = validate(after, args, in, model, match.right());
-                        String kind = a.output().difference(b.output(), limits.mutations());
-                        if (kind == null) throw new IllegalStateException("Model divergence");
-                        if (replays++ == 0) firstVerified = System.nanoTime() - start;
-                        found = true;
-                        Witness candidate = new Witness(kind, args, shape, a, b, Replay.cells(args), Replay.magnitude(args));
-                        if (best == null || candidate.cells() < best.cells()
-                                || candidate.cells() == best.cells() && candidate.magnitude() < best.magnitude())
-                            best = candidate;
-                    }
+                    if (!q.sat(any)) continue;
+                    Model model = reduce(q, in, any);
+                    Witness candidate = replay(before, after, in, choices, model, limits, entry.getKey());
+                    if (replays++ == 0) firstVerified = System.nanoTime() - start;
+                    evidence.put(entry.getKey(), candidate);
+                    if (best == null || candidate.cells() < best.cells()
+                            || candidate.cells() == best.cells() && candidate.magnitude() < best.magnitude())
+                        best = candidate;
                 }
-                partitions.add(new Partition(shape, verdict(found, localWarnings), left.size() * right.size(), q.checks));
+                partitions.add(new Partition(shape, verdict(!evidence.isEmpty(), localWarnings),
+                        left.size() * right.size(), q.checks, evidence, localWarnings));
                 warnings.addAll(localWarnings);
                 checks += q.checks;
             }
@@ -99,19 +102,38 @@ final class Comparison {
         return found ? "DIFFERENT" : warnings.isEmpty() ? "NO_DIFF_WITHIN_BOUNDS" : "UNKNOWN";
     }
 
+    private static void add(Map<String, List<Pair>> observations, String kind,
+                            Exit a, Exit b, Context z, BoolExpr change) {
+        if (!change.isFalse()) observations.computeIfAbsent(kind, k -> new ArrayList<>())
+                .add(new Pair(a, b, z.mkAnd(a.condition(), b.condition(), change)));
+    }
+
+    private static Witness replay(Program before, Program after, Inputs in, List<Pair> choices,
+                                  Model model, Limits limits, String requested) {
+        Pair match = choices.stream().filter(p -> model.eval(p.delta(), true).isTrue())
+                .findFirst().orElseThrow();
+        Object[] args = in.concrete(model);
+        Trace a = validate(before, args, in, model, match.left());
+        Trace b = validate(after, args, in, model, match.right());
+        String kind = a.output().difference(b.output(), limits.mutations());
+        if (kind == null || !a.output().changes(b.output()).contains(requested))
+            throw new IllegalStateException("Model divergence for " + requested);
+        int[] shape = Arrays.stream(in.args).mapToInt(v -> v instanceof Ref r ? r.id() : -1).toArray();
+        return new Witness(kind, args, shape, a, b, Replay.cells(args), Replay.magnitude(args));
+    }
+
+    private static BoolExpr changedReturn(Context z, Exit a, Exit b) {
+        var params = z.mkParams();
+        params.add("sort_sums", true);
+        BoolExpr eq = (BoolExpr) z.mkEq(a.result(), b.result()).simplify(params);
+        return eq.isTrue() ? z.mkFalse() : z.mkNot(eq);
+    }
+
     // Compare only caller-visible cells. Padding and temporary allocations are private.
-    private static BoolExpr delta(Inputs in, Exit a, Exit b, Limits limits) {
+    private static BoolExpr changedCells(Inputs in, Exit a, Exit b, Limits limits) {
         Context z = in.z;
-        if (!Objects.equals(a.exception(), b.exception())) return z.mkTrue();
         var clauses = new ArrayList<BoolExpr>();
-        if (a.result() != null && !a.result().equals(b.result())) {
-            // Canonicalize commutative sums before bit-blasting reordered reductions.
-            var params = z.mkParams();
-            params.add("sort_sums", true);
-            BoolExpr eq = (BoolExpr) z.mkEq(a.result(), b.result()).simplify(params);
-            if (!eq.isTrue()) clauses.add(z.mkNot(eq));
-        }
-        if (limits.mutations()) for (Ref ref : in.heap.keySet()) {
+        for (Ref ref : in.heap.keySet()) {
             var old = a.heap().get(ref);
             var next = b.heap().get(ref);
             if (old.data().equals(next.data())) continue;

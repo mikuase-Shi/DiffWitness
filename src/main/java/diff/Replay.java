@@ -11,6 +11,15 @@ final class Replay {
             return exception != null ? "throws " + exception : returned == null ? "void" : "return " + returned;
         }
 
+        Set<String> changes(Output next) {
+            var changes = new LinkedHashSet<String>();
+            String primary = difference(next, false);
+            if (primary != null) changes.add(primary);
+            if (arrays.keySet().stream().anyMatch(i -> !Arrays.equals(arrays.get(i), next.arrays.get(i))))
+                changes.add("MUTATION");
+            return changes;
+        }
+
         String difference(Output next, boolean mutations) {
             if (!Objects.equals(exception, next.exception)) return "EXCEPTION";
             if (!Objects.equals(returned, next.returned)) return "RETURN";

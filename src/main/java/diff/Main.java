@@ -85,6 +85,9 @@ public final class Main {
                 System.out.println("Before: " + Report.describe(w.before().output()));
                 System.out.println("After:  " + Report.describe(w.after().output()));
                 if (result.sharingRequired()) System.out.println("Requires shared arguments within these bounds.");
+                for (var rule : result.aliasRules())
+                    System.out.println(rule.kind() + " possible in " + rule.condition()
+                            + (rule.complete() ? "" : " (partial coverage)"));
                 System.out.println("Minimality: " + result.minimality());
                 System.out.println("JUnit:  " + junit);
             } else if (Files.exists(junit)) {
