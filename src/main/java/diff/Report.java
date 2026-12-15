@@ -27,7 +27,7 @@ final class Report {
         return s.toString();
     }
 
-    static void write(Program a, Program b, Result r, Path html, Path json, Path junit) throws IOException {
+    static void write(Program a, Program b, Result r, Path html, Path json, Path junit, boolean force) throws IOException {
         Witness w = r.witness();
         var fields = new HashMap<String, String>();
         fields.put("method", esc(a.method().getName()) + "()");
@@ -52,7 +52,7 @@ final class Report {
                 + " ms/query · " + (l.aliases() ? "all aliases" : "distinct arrays")
                 + (l.mutations() ? " · writes included" : " · writes ignored"));
         String test = w == null ? "" : Regression.junit(b, r);
-        fields.put("test", w == null ? "" : "<details open><summary>RegressionTest.java</summary><pre>"
+        fields.put("test", w == null ? "" : "<details open><summary>" + Regression.className(b) + ".java</summary><pre>"
                 + esc(test) + "</pre></details>");
         String page;
         try (var stream = Report.class.getResourceAsStream("/report.html")) {
@@ -60,15 +60,11 @@ final class Report {
         }
         page = Pattern.compile("@@([a-z]+)@@").matcher(page)
                 .replaceAll(m -> Matcher.quoteReplacement(fields.get(m.group(1))));
-        save(html, page);
-        save(json, new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(
-                Map.of("method", a.method().getName(), "before", a.name(), "after", b.name(), "analysis", r)) + "\n");
-        if (w != null) save(junit, test);
-    }
-
-    private static void save(Path path, String content) throws IOException {
-        Files.createDirectories(path.toAbsolutePath().getParent());
-        Files.writeString(path, content);
+        String data = new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(
+                Map.of("method", a.method().getName(), "before", a.name(), "after", b.name(), "analysis", r));
+        Outputs.save(html, page, force);
+        Outputs.save(json, data + "\n", force);
+        if (w != null) Outputs.save(junit, test, force);
     }
 
     private static String title(Result r) {

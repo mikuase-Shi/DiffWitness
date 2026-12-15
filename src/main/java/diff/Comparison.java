@@ -23,7 +23,14 @@ final class Comparison {
     record Result(String status, Limits limits, Witness witness, Set<String> warnings,
                   List<Partition> partitions, int beforePaths, int afterPaths, int pairs, int checks,
                   int replayPairs, long firstVerifiedNanos, long millis) {
-        boolean sharingRequired() {
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public String minimality() {
+            if (witness == null) return "NOT_APPLICABLE";
+            return warnings.isEmpty() ? "PROVEN_WITHIN_BOUNDS" : "UNCONFIRMED";
+        }
+
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public boolean sharingRequired() {
             return witness != null && partitions.stream().anyMatch(p ->
                     !p.shared() && p.status().equals("NO_DIFF_WITHIN_BOUNDS"));
         }
@@ -124,7 +131,9 @@ final class Comparison {
             int lo = 0, hi = in.eval(best, cost);
             while (lo < hi) {
                 int mid = lo + (hi - lo) / 2;
-                if (q.sat(q.z.mkAnd(any, q.z.mkBVULE(cost, in.bv(mid))))) {
+                Status status = q.check(q.z.mkAnd(any, q.z.mkBVULE(cost, in.bv(mid))));
+                if (status == Status.UNKNOWN) return best;
+                if (status == Status.SATISFIABLE) {
                     best = q.solver.getModel();
                     hi = in.eval(best, cost);
                 } else lo = mid + 1;

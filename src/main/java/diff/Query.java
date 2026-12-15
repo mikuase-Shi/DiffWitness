@@ -21,9 +21,13 @@ final class Query {
     }
 
     boolean sat(BoolExpr predicate) {
+        return check(predicate) == Status.SATISFIABLE;
+    }
+
+    Status check(BoolExpr predicate) {
         checks++;
         Status status = solver.check(predicate);
         if (status == Status.UNKNOWN) warnings.add("Z3: " + solver.getReasonUnknown());
-        return status == Status.SATISFIABLE;
+        return status;
     }
 }

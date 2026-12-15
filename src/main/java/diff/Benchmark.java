@@ -9,7 +9,7 @@ final class Benchmark {
     private record Case(String id, String category, String expected, Path left, Path right) {}
     private record Sample(boolean hit, int trials, long nanos, int cells, int magnitude) {}
 
-    static void run(Path manifest, Path output, int samples, long seed) throws Exception {
+    static void run(Path manifest, Path output, int samples, long seed, boolean force) throws Exception {
         if (samples < 1) throw new IllegalArgumentException("Positive sample count required");
         var rows = new ArrayList<Case>();
         Path dir = manifest.toAbsolutePath().getParent();
@@ -21,12 +21,15 @@ final class Benchmark {
         }
         if (rows.isEmpty() || rows.stream().map(Case::id).distinct().count() != rows.size())
             throw new IllegalArgumentException("Expected unique case names");
+        var inputs = new ArrayList<>(List.of(manifest));
+        rows.forEach(row -> { inputs.add(row.left()); inputs.add(row.right()); });
+        Outputs.check(inputs, List.of(output), force);
         Path root = Files.createTempDirectory("diff-bench-");
         try {
             var left = Program.load(rows.stream().map(Case::left).toList(), "run", root.resolve("left"));
             var right = Program.load(rows.stream().map(Case::right).toList(), "run", root.resolve("right"));
-            Files.createDirectories(output.toAbsolutePath().getParent());
-            try (var out = new PrintWriter(Files.newBufferedWriter(output))) {
+            var text = new java.io.StringWriter();
+            try (var out = new PrintWriter(text)) {
                 out.println("case,group,expected,observed,queries,solver_ms,cells,l1,random_hit,trials,random_ns,random_cells,random_l1,seed,budget,warnings,replay_pairs,first_verified_ns");
                 for (var c : rows) {
                     Program a = left.get(c.left()), b = right.get(c.right());
@@ -41,10 +44,10 @@ final class Benchmark {
                             w == null ? -1 : w.cells(), w == null ? -1 : w.magnitude(),
                             sample.hit, sample.trials, sample.nanos, sample.cells, sample.magnitude,
                             seed, samples, r.warnings().size(), r.replayPairs(), r.firstVerifiedNanos());
-                    out.flush();
+
                 }
-                if (out.checkError()) throw new IllegalStateException("Could not write benchmark");
             }
+            Outputs.save(output, text.toString(), force);
         } finally {
             Program.clean(root);
         }

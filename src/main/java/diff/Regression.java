@@ -5,6 +5,11 @@ import static diff.Comparison.*;
 
 /** Encode the baseline observation as an oracle for the candidate implementation. */
 final class Regression {
+    static String className(Program candidate) {
+        return candidate.method().getDeclaringClass().getSimpleName().equals("RegressionTest")
+                ? "DiffWitnessRegressionTest" : "RegressionTest";
+    }
+
     static String junit(Program candidate, Result result) {
         Witness w = result.witness();
         Replay.Output expected = w.before().output();
@@ -12,13 +17,12 @@ final class Regression {
         String pkg = candidate.method().getDeclaringClass().getPackageName();
         if (!pkg.isEmpty()) src.append("package ").append(pkg).append(";\n\n");
         src.append("""
-                import org.junit.jupiter.api.Test;
                 import static org.junit.jupiter.api.Assertions.*;
 
-                public class RegressionTest {
-                    @Test
+                public class %s {
+                    @org.junit.jupiter.api.Test
                     void preservesBaselineBehavior() {
-                """);
+                """.formatted(className(candidate)));
         var names = new StringJoiner(", ");
         for (int i = 0; i < w.arguments().length; i++) {
             String name = "arg" + i;
