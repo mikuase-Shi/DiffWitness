@@ -71,8 +71,13 @@ final class Comparison {
         Context z = in.z;
         if (!Objects.equals(a.exception(), b.exception())) return z.mkTrue();
         var clauses = new ArrayList<BoolExpr>();
-        if (a.result() != null && !a.result().equals(b.result()))
-            clauses.add(z.mkNot(z.mkEq(a.result(), b.result())));
+        if (a.result() != null && !a.result().equals(b.result())) {
+            // Canonicalize commutative sums before bit-blasting reordered reductions.
+            var params = z.mkParams();
+            params.add("sort_sums", true);
+            BoolExpr eq = (BoolExpr) z.mkEq(a.result(), b.result()).simplify(params);
+            if (!eq.isTrue()) clauses.add(z.mkNot(eq));
+        }
         if (limits.mutations()) for (Ref ref : in.heap.keySet()) {
             var old = a.heap().get(ref);
             var next = b.heap().get(ref);

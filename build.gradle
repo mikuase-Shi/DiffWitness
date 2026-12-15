@@ -18,7 +18,7 @@ dependencies {
         z3native "org.sosy-lab:javasmt-solver-z3:${z3}:${lib}-${cpu}@${ext}"
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
 tasks.register('natives', Sync) {
     from configurations.z3native
@@ -33,14 +33,13 @@ tasks.register('prepare') { dependsOn 'classes', 'libs', 'natives' }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 test {
     useJUnitPlatform()
+    inputs.dir('benchmarks/before')
+    inputs.dir('benchmarks/after')
+    inputs.file('benchmarks/cases.tsv')
     dependsOn 'natives'
     systemProperty 'java.library.path', layout.buildDirectory.dir('native').get().asFile
-}
-tasks.register('testLibs', Sync) {
-    from configurations.testRuntimeClasspath
-    into layout.buildDirectory.dir('libs-test')
-}
-test {
+    maxHeapSize = '1g'
+    systemProperty 'test.compile.path', sourceSets.test.compileClasspath.asPath
     systemProperty 'log4j2.configurationFile', file('src/main/resources/log4j2.xml').absolutePath
 }
 

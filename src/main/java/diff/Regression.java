@@ -37,9 +37,10 @@ final class Regression {
         src.append("        ");
         if (expected.exception() != null)
             src.append("assertThrowsExactly(").append(expected.exception()).append(".class, () -> ").append(call).append(")");
-        else if (expected.returned() != null)
-            src.append("assertEquals(").append(expected.returned()).append(", ").append(call).append(")");
-        else src.append(call);
+        else if (expected.returned() != null) {
+            src.append("int actual = assertDoesNotThrow(() -> ").append(call).append(");\n");
+            src.append("        assertEquals(").append(expected.returned()).append(", actual)");
+        } else src.append("assertDoesNotThrow(() -> ").append(call).append(")");
         src.append(";\n");
         if (result.limits().mutations()) expected.arrays().forEach((idx, array) -> {
             if (w.owners()[idx] == idx)
